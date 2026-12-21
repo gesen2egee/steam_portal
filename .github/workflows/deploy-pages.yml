@@ -9,6 +9,13 @@ on:
       - "assets/**"
       - "data/**"
       - ".github/workflows/deploy-pages.yml"
+  workflow_run:
+    workflows:
+      - "更新 Steam 價格快照"
+    branches:
+      - main
+    types:
+      - completed
   workflow_dispatch:
 
 permissions:
@@ -22,6 +29,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -29,6 +37,8 @@ jobs:
     steps:
       - name: 下載專案
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: 設定 GitHub Pages
         uses: actions/configure-pages@v5
