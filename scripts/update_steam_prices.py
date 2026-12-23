@@ -22,10 +22,10 @@ import requests
 STEAM_APPDETAILS_URL = "https://store.steampowered.com/api/appdetails/"
 DEFAULT_APPIDS_FILE = "data/appids.json"
 DEFAULT_OUTPUT_FILE = "data/price.json"
-DEFAULT_BATCH_SIZE = 500
+DEFAULT_BATCH_SIZE = 200
 DEFAULT_RETRIES = 5
 DEFAULT_RETRY_DELAY_SECONDS = 10.0
-DEFAULT_BATCH_DELAY_SECONDS = 2.0
+DEFAULT_BATCH_DELAY_SECONDS = 1.0
 USER_AGENT = "steam-portal-price-updater/1.0 (+GitHub Actions)"
 _PRICE_RE = re.compile(r"\d[\d,.]*")
 
@@ -196,6 +196,58 @@ def _request_batch(
     raise RuntimeError(f"第 {batch_number}/{total_batches} 批無法完成：{last_error}") from last_error
 
 
+def _request_batch_resilient(
+    session: requests.Session,
+    batch: list[int],
+    batch_number: int,
+    total_batches: int,
+    retries: int,
+    retry_delay_seconds: float,
+) -> dict[str, Any]:
+    """批次失敗（例如 Steam 對大批量回 HTTP 500）時自動對半拆批，確保單批異常不拖死整份快照。"""
+    try:
+        return _request_batch(
+            session,
+            batch,
+            batch_number,
+            total_batches,
+            retries,
+            retry_delay_seconds,
+        )
+    except RuntimeError as error:
+        if len(batch) <= 1:
+            appid = batch[0]
+            print(
+                f"[!] 單一 App ID {appid} 無法從 Steam 取得（{error}），標記為 unavailable 並繼續",
+                flush=True,
+            )
+            return {str(appid): {"success": False}}
+        mid = len(batch) // 2
+        print(
+            f"[!] 第 {batch_number}/{total_batches} 批（{len(batch)} 筆）失敗，自動拆成 {mid} + {len(batch) - mid} 筆重查",
+            flush=True,
+        )
+        left = _request_batch_resilient(
+            session,
+            batch[:mid],
+            batch_number,
+            total_batches,
+            retries,
+            retry_delay_seconds,
+        )
+        right = _request_batch_resilient(
+            session,
+            batch[mid:],
+            batch_number,
+            total_batches,
+            retries,
+            retry_delay_seconds,
+        )
+        merged = dict(left)
+        merged.update(right)
+        return merged
+
+
 def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
@@ -246,7 +298,7 @@ def update_prices(
     session = requests.Session()
     session.headers.update({"Accept": "application/json", "User-Agent": USER_AGENT})
     for index, batch in enumerate(batches, 1):
-        response_body = _request_batch(
+        response_body = _request_batch_resilient(
             session,
             batch,
             index,

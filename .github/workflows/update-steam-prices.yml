@@ -38,7 +38,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check requests
 
       - name: 從 Steam 產生 price.json
-        run: python scripts/update_steam_prices.py --appids data/appids.json --output data/price.json --retries 5 --retry-delay-seconds 10 --batch-delay-seconds 2
+        run: python scripts/update_steam_prices.py --appids data/appids.json --output data/price.json --batch-size 200 --retries 3 --retry-delay-seconds 8 --batch-delay-seconds 1
 
       - name: 提交新的價格快照
         shell: bash
