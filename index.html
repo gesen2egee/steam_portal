@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Steam 遊戲玩家心得搜尋入口">
-  <meta name="steam-portal-build" content="9b7600adf9a7df33">
+  <meta name="steam-portal-build" content="b33743899eabf301">
   <link rel="icon" type="image/png" href="assets/steam_portal_favicon.png">
   <title>Steam 玩家心得庫｜遊戲搜尋入口</title>
-  <link rel="stylesheet" href="assets/steam_portal-9b7600adf9a7df33.css">
+  <link rel="stylesheet" href="assets/steam_portal-b33743899eabf301.css">
 </head>
 <body>
   <script>
@@ -84,13 +84,29 @@
             <button type="button" class="choice" data-price="paid">付費</button>
           </div>
           <div class="range-stack" style="margin-top:10px">
-            <div class="range-label"><span>最高價格</span><strong id="maxPriceValue">不限</strong></div>
-            <input class="range-input" id="maxPriceInput" type="range" min="0" max="10" step="1" value="0" aria-label="最高價格">
+            <div class="range-label"><span>價格範圍（NT$）</span><strong id="priceRangeValue">不限</strong></div>
+            <div class="dual-range" id="priceDualRange">
+              <div class="dual-range-track"><span class="dual-range-fill" id="priceRangeFill"></span></div>
+              <input class="dual-range-input" id="minPriceSlider" type="range" min="0" max="11" step="1" value="0" aria-label="最低價格滑桿">
+              <input class="dual-range-input" id="maxPriceSlider" type="range" min="0" max="11" step="1" value="11" aria-label="最高價格滑桿">
+            </div>
+            <div class="field-row range-number-row">
+              <input class="number-input" id="minPriceInput" type="number" min="0" step="1" inputmode="numeric" placeholder="最低價" aria-label="最低價格">
+              <input class="number-input" id="maxPriceInput" type="number" min="0" step="1" inputmode="numeric" placeholder="最高價" aria-label="最高價格">
+            </div>
           </div>
           <label class="sale-filter-row"><input id="saleOnlyFilter" type="checkbox" aria-label="只看特價"><span>只看特價</span></label>
           <div class="range-stack">
-            <div class="range-label"><span>最低折扣</span><strong id="saleDiscountValue">不限</strong></div>
-            <input class="range-input" id="minDiscountInput" type="range" min="0" max="6" step="1" value="0" aria-label="最低折扣">
+            <div class="range-label"><span>折扣範圍（% OFF）</span><strong id="saleDiscountValue">不限</strong></div>
+            <div class="dual-range" id="discountDualRange">
+              <div class="dual-range-track"><span class="dual-range-fill" id="discountRangeFill"></span></div>
+              <input class="dual-range-input" id="minDiscountSlider" type="range" min="0" max="100" step="5" value="0" aria-label="最低折扣滑桿">
+              <input class="dual-range-input" id="maxDiscountSlider" type="range" min="0" max="100" step="5" value="100" aria-label="最高折扣滑桿">
+            </div>
+            <div class="field-row range-number-row">
+              <input class="number-input" id="minDiscountInput" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="最低 %" aria-label="最低折扣">
+              <input class="number-input" id="maxDiscountInput" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="最高 %" aria-label="最高折扣">
+            </div>
           </div>
         </section>
         <section class="filter-group">
@@ -117,7 +133,13 @@
           </select>
         </section>
         <section class="filter-group">
-          <div class="filter-title">標籤 <small>任一符合</small></div>
+          <div class="filter-title">
+            <span>標籤</span>
+            <div class="topic-mode-switch" id="topicModeChoices" role="group" aria-label="標籤比對方式">
+              <button type="button" class="topic-mode-button active" data-topic-mode="any" aria-pressed="true">任一符合</button>
+              <button type="button" class="topic-mode-button" data-topic-mode="all" aria-pressed="false">全部符合</button>
+            </div>
+          </div>
           <input class="filter-search" id="topicSearchInput" type="search" placeholder="尋找標籤" aria-label="尋找標籤">
           <div class="checkbox-list" id="topicOptions" style="margin-top:8px"></div>
         </section>
@@ -392,6 +414,7 @@
     </section>
   </div>
 
+  <div id="screenshotHoverPreview" class="screenshot-hover-preview" aria-hidden="true" hidden><img id="screenshotHoverPreviewImage" alt="" referrerpolicy="no-referrer"></div>
   <div id="portalToast" class="portal-toast" role="status" aria-live="polite"></div>
   <script>
   (function () {
@@ -404,14 +427,14 @@
     var CATALOG_CACHE_STORE = "catalogs";
     var CATALOG_CACHE_TIMEOUT_MS = 2500;
     var catalogLoadFailed = false;
-    var manifestUrl = "data/manifest-9b7600adf9a7df33.json";
+    var manifestUrl = "data/manifest-b33743899eabf301.json";
     var bucketPromises = Object.create(null);
     var manifestPromise = fetchJsonWithRetry(manifestUrl, MANIFEST_REQUEST_TIMEOUT_MS, MANIFEST_RETRY_DELAYS_MS, function (attempt, delay) {
       if (catalogLoadFailed) return;
       var target = document.getElementById("resultCount");
       if (target) target.textContent = "資料索引連線不穩，正在重試第 " + attempt + " 次（" + Math.ceil(delay / 1000) + " 秒後）…";
     }).then(function (manifest) {
-      if (!manifest || manifest.schema_version !== 2 || manifest.build_id !== "9b7600adf9a7df33") throw new Error("Portal 發布版本不一致");
+      if (!manifest || manifest.schema_version !== 2 || manifest.build_id !== "b33743899eabf301") throw new Error("Portal 發布版本不一致");
       return manifest;
     });
 
@@ -572,13 +595,13 @@
       });
     }
 
-    window.__STEAM_PORTAL_BUILD_ID__ = "9b7600adf9a7df33";
+    window.__STEAM_PORTAL_BUILD_ID__ = "b33743899eabf301";
     window.__STEAM_PORTAL_PRICE_URL__ = "data/price.json";
     window.__STEAM_PORTAL_DATA_ADAPTER__ = { loadCatalog: loadCatalog, loadDetail: loadDetail };
     loadCatalog().then(function (payload) {
       window.__STEAM_PORTAL_DATA__ = payload;
       var script = document.createElement("script");
-      script.src = "assets/steam_portal-9b7600adf9a7df33.js";
+      script.src = "assets/steam_portal-b33743899eabf301.js";
       script.onerror = showLoadError;
       document.body.appendChild(script);
     }).catch(showLoadError);
