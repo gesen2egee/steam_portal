@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Steam 遊戲玩家心得搜尋入口">
-  <meta name="steam-portal-build" content="b33743899eabf301">
+  <meta name="steam-portal-build" content="aa7e7e648720c344">
   <link rel="icon" type="image/png" href="assets/steam_portal_favicon.png">
   <title>Steam 玩家心得庫｜遊戲搜尋入口</title>
-  <link rel="stylesheet" href="assets/steam_portal-b33743899eabf301.css">
+  <link rel="stylesheet" href="assets/steam_portal-aa7e7e648720c344.css">
 </head>
 <body>
   <script>
@@ -427,14 +427,14 @@
     var CATALOG_CACHE_STORE = "catalogs";
     var CATALOG_CACHE_TIMEOUT_MS = 2500;
     var catalogLoadFailed = false;
-    var manifestUrl = "data/manifest-b33743899eabf301.json";
+    var manifestUrl = "data/manifest-aa7e7e648720c344.json";
     var bucketPromises = Object.create(null);
     var manifestPromise = fetchJsonWithRetry(manifestUrl, MANIFEST_REQUEST_TIMEOUT_MS, MANIFEST_RETRY_DELAYS_MS, function (attempt, delay) {
       if (catalogLoadFailed) return;
       var target = document.getElementById("resultCount");
       if (target) target.textContent = "資料索引連線不穩，正在重試第 " + attempt + " 次（" + Math.ceil(delay / 1000) + " 秒後）…";
     }).then(function (manifest) {
-      if (!manifest || manifest.schema_version !== 2 || manifest.build_id !== "b33743899eabf301") throw new Error("Portal 發布版本不一致");
+      if (!manifest || manifest.schema_version !== 2 || manifest.build_id !== "aa7e7e648720c344") throw new Error("Portal 發布版本不一致");
       return manifest;
     });
 
@@ -595,13 +595,13 @@
       });
     }
 
-    window.__STEAM_PORTAL_BUILD_ID__ = "b33743899eabf301";
+    window.__STEAM_PORTAL_BUILD_ID__ = "aa7e7e648720c344";
     window.__STEAM_PORTAL_PRICE_URL__ = "data/price.json";
     window.__STEAM_PORTAL_DATA_ADAPTER__ = { loadCatalog: loadCatalog, loadDetail: loadDetail };
     loadCatalog().then(function (payload) {
       window.__STEAM_PORTAL_DATA__ = payload;
       var script = document.createElement("script");
-      script.src = "assets/steam_portal-b33743899eabf301.js";
+      script.src = "assets/steam_portal-aa7e7e648720c344.js";
       script.onerror = showLoadError;
       document.body.appendChild(script);
     }).catch(showLoadError);

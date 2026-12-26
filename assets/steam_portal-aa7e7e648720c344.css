@@ -420,13 +420,22 @@
     .company-link { padding: 0; color: #fff; background: none; border: 0; border-bottom: 1px solid currentColor; border-radius: 0; font-size: 13px; font-weight: 700; text-align: left; }
     .company-link:hover { color: var(--accent); }
     .detail-section { margin-top: 24px; }
-    .detail-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+    .detail-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
     .detail-section-head h2 { margin: 0; }
+    .essay-pager { display: inline-flex; align-items: center; gap: 8px; }
+    .essay-pager-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; color: #dff3ff; background: #1c3144; border: 1px solid #355a78; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .16s, border-color .16s, opacity .16s; }
+    .essay-pager-btn:hover:not(:disabled) { background: #264560; border-color: var(--accent); color: #fff; }
+    .essay-pager-btn:disabled { opacity: .42; cursor: default; }
+    .essay-pager-indicator { min-width: 38px; color: var(--muted); font-size: 13px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
     .detail-section h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 15px; color: var(--accent); font-size: 20px; }
     .points-box { color: #e5edf5; font-size: 16.5px; line-height: 1.85; }
     .points-box ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding-left: 22px; }
     .points-box strong { color: #fff; white-space: nowrap; }
     .player-essay { margin: 12px 0 10px; padding: 24px 26px; color: #e5edf5; background: #121c27; border: 1px solid #243a50; border-left: 4px solid #e3b341; border-radius: 8px; font-size: 18px; line-height: 1.95; letter-spacing: .2px; }
+    .player-essay.is-improvement { border-left-color: #66c0f4; }
+    .essay-bottom-pager { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .essay-bottom-flip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; color: #dff3ff; background: #1c3144; border: 1px solid #3c6788; border-radius: 7px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background .16s, border-color .16s; }
+    .essay-bottom-flip:hover { background: #264763; border-color: var(--accent); color: #fff; }
     .player-essay p { margin: 0 0 16px; }
     .player-essay p:last-child { margin-bottom: 0; }
     .player-essay h3 { margin: 22px 0 5px; color: #fff; font-size: 18px; }
@@ -729,7 +738,11 @@
     .mobile-layout .mobile-summary-core-track span { flex: 0 0 auto; }
     .mobile-layout .mobile-summary-core-track span + span::before { margin: 0 9px; color: var(--accent); content: "/"; }
     .mobile-layout .mobile-summary-core-list.is-overflow .mobile-summary-core-track { animation: mobile-core-marquee var(--mobile-core-duration, 10s) ease-in-out infinite alternate; will-change: transform; }
-    .mobile-layout .mobile-player-essay { display: grid; gap: 16px; padding: 16px; background: #101a24; border-top: 1px solid #2b4860; }
+    .mobile-layout .mobile-player-essay { display: grid; gap: 14px; padding: 16px; background: #101a24; border-top: 1px solid #2b4860; }
+    .mobile-layout .mobile-player-essay.is-improvement { border-top-color: #4f9fd6; }
+    .mobile-layout .mobile-essay-switcher { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 4px; background: #0c141d; border: 1px solid #253d54; border-radius: 10px; }
+    .mobile-layout .mobile-essay-tab { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 4px; padding: 6px 8px; color: #9ab3c8; background: transparent; border: 1px solid transparent; border-radius: 7px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .16s, color .16s, border-color .16s; }
+    .mobile-layout .mobile-essay-tab.active { color: #ffffff; background: #214460; border-color: #5498c4; }
     .mobile-layout .mobile-essay-copy .player-essay { margin: 0; padding: 0; color: #dce7ef; background: transparent; border: 0; font-size: 14px; line-height: 1.75; }
     .mobile-layout .mobile-essay-copy .player-essay p { margin: 0 0 16px; }
     .mobile-layout .mobile-essay-copy .player-essay p:last-child { margin-bottom: 0; }
@@ -738,6 +751,7 @@
     .mobile-layout .mobile-essay-status { display: flex; min-height: 84px; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 13px; }
     .mobile-layout .mobile-essay-status strong { color: #fff; }
     .mobile-layout .mobile-essay-footer { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; align-items: center; padding-top: 2px; }
+    .mobile-layout .mobile-essay-footer.has-switch { grid-template-columns: repeat(4, 36px) minmax(0, 1.35fr) minmax(0, .85fr); gap: 6px; }
     .mobile-layout .mobile-essay-footer .mobile-icon-action { width: 36px; min-width: 36px; height: 36px; justify-self: center; border-radius: 8px; }
     .mobile-layout .mobile-essay-footer .mobile-icon-action svg { width: 16px; height: 16px; }
     .mobile-layout .mobile-essay-footer .mobile-icon-action.steam { color: #8dd8ff; }
@@ -746,6 +760,7 @@
     .mobile-layout .mobile-essay-footer .mobile-icon-action.favorite { color: #ffc477; }
     .mobile-layout .mobile-essay-footer .mobile-icon-action.favorite.active { color: #fff0d1; background: #704314; border-color: #e39a45; }
     .mobile-layout .mobile-essay-footer .mobile-icon-action:hover { border-color: var(--accent); }
+    .mobile-layout .mobile-switch-essay { display: inline-flex; width: 100%; min-width: 0; min-height: 36px; box-sizing: border-box; padding: 6px 6px; align-items: center; justify-content: center; overflow: hidden; color: #e8f6ff; background: #1e3b52; border: 1px solid #4e8ab3; border-radius: 9px; font: inherit; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
     .mobile-layout .mobile-collapse-essay { display: inline-flex; width: 100%; min-width: 0; min-height: 36px; box-sizing: border-box; padding: 6px 4px; align-items: center; justify-content: center; overflow: hidden; color: #dff3ff; background: #234a63; border: 1px solid #4b86a8; border-radius: 9px; font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 
     @keyframes mobile-title-marquee {
@@ -775,8 +790,10 @@
       .mobile-layout .mobile-essay-toggle { min-height: 36px; padding-inline: 0; border-radius: 7px; }
       .mobile-layout .mobile-essay-toggle svg { width: 12px; height: 12px; }
       .mobile-layout .mobile-essay-footer { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+      .mobile-layout .mobile-essay-footer.has-switch { grid-template-columns: repeat(4, 32px) minmax(0, 1.3fr) minmax(0, .85fr); gap: 4px; }
       .mobile-layout .mobile-essay-footer .mobile-icon-action { width: 32px; min-width: 32px; height: 32px; }
       .mobile-layout .mobile-essay-footer .mobile-icon-action svg { width: 14px; height: 14px; }
+      .mobile-layout .mobile-switch-essay { min-height: 34px; padding-inline: 3px; font-size: 11px; }
       .mobile-layout .mobile-collapse-essay { min-height: 34px; padding-inline: 2px; font-size: 11px; }
     }
     @media (prefers-reduced-motion: reduce) {

@@ -81,6 +81,7 @@
       embeddedDetails[String(item.appid || "")] = {
         core_points: Array.isArray(item.core_points) ? item.core_points : [],
         player_essay: String(item.player_essay || ""),
+        improvement_essay: String(item.improvement_essay || ""),
         screenshots: Array.isArray(item.screenshots) ? item.screenshots : []
       };
     });
@@ -154,6 +155,8 @@
     var portalToastTimer = null;
     var topicCounts = Object.create(null);
     var expandedMobileGameIds = new Set();
+    var mobileEssayTabs = Object.create(null);
+    var detailEssayTab = "player";
     var mobileMedia = window.matchMedia("(max-width: 760px)");
     var lastMobileLayout = mobilePreview || mobileMedia.matches;
 
@@ -440,8 +443,9 @@
       normalized.corePointLabels = Array.isArray(game.core_point_labels) ? game.core_point_labels.map(String).slice(0, 3) : [];
       normalized.core_points = Array.isArray(game.core_points) ? game.core_points.map(String) : [];
       normalized.player_essay = String(game.player_essay || "");
+      normalized.improvement_essay = String(game.improvement_essay || "");
       normalized.screenshots = Array.isArray(game.screenshots) ? game.screenshots.map(String) : [];
-      normalized.detailStatus = normalized.player_essay || normalized.core_points.length || normalized.screenshots.length ? "ready" : "idle";
+      normalized.detailStatus = normalized.player_essay || normalized.improvement_essay || normalized.core_points.length || normalized.screenshots.length ? "ready" : "idle";
       normalized.detailError = "";
       var historicalLow = game.historical_low && typeof game.historical_low === "object" ? game.historical_low : null;
       var historicalLowValue = historicalLow && historicalLow.price_value !== null && historicalLow.price_value !== undefined ? Number(historicalLow.price_value) : null;
@@ -913,6 +917,7 @@
         state = restoreRiverFilters({ sort: "river" });
         state.riverId = "explore";
         state.detailId = "";
+      detailEssayTab = "player";
         syncUrl(true);
       }
       settingsSelectedListId = "";
@@ -1256,6 +1261,7 @@
       riverVisibleCount = loadBatchSize;
       if (state.detailId && !gameAllowedBySettings(gameMap[state.detailId])) {
         state.detailId = "";
+      detailEssayTab = "player";
         syncUrl(true);
       }
       renderSettingsPanel();
@@ -3353,6 +3359,7 @@
       state = restoreRiverFilters({ sort: "river" });
       state.riverId = "";
       state.detailId = "";
+      detailEssayTab = "player";
       riverVisibleCount = loadBatchSize;
       syncUrl(true);
       render();
@@ -3492,6 +3499,7 @@
       var current = activeRiver();
       if (state.detailId && current && current.id !== "explore" && riverPosition(current, state.detailId) < 0) {
         state.detailId = "";
+      detailEssayTab = "player";
         syncUrl(true);
       }
     }
@@ -4136,8 +4144,24 @@
       if (game.detailStatus !== "ready") {
         return '<section class="mobile-player-essay" data-mobile-essay="' + escapeHtml(game.appid) + '"><div class="mobile-essay-status">正在載入圖文心得…</div></section>';
       }
-      var screenshotUrls = game.screenshots.slice(0, 12).map(safeUrl).filter(Boolean);
-      return '<section class="mobile-player-essay" data-mobile-essay="' + escapeHtml(game.appid) + '"><div class="mobile-essay-copy">' + essayHtml(game.player_essay, game.appid, screenshotUrls, title) + '</div><footer class="mobile-essay-footer">' + mobileEssayFooterActionsHtml(game) + '<button type="button" class="mobile-collapse-essay" data-mobile-essay-toggle="' + escapeHtml(game.appid) + '">收起心得</button></footer></section>';
+      var hasImprovement = Boolean(String(game.improvement_essay || "").trim());
+      var activeTab = hasImprovement && mobileEssayTabs[game.appid] === "improvement" ? "improvement" : "player";
+      var screenshotUrls = activeTab === "player" ? game.screenshots.slice(0, 12).map(safeUrl).filter(Boolean) : [];
+      var bodyText = activeTab === "improvement" ? game.improvement_essay : game.player_essay;
+      var switcherHtml = hasImprovement
+        ? '<div class="mobile-essay-switcher" role="tablist" aria-label="切換閱讀內容">' +
+            '<button type="button" class="mobile-essay-tab' + (activeTab === "player" ? ' active' : '') + '" data-mobile-essay-tab="player" data-mobile-essay-id="' + escapeHtml(game.appid) + '" role="tab" aria-selected="' + String(activeTab === "player") + '">✍ 玩家心得</button>' +
+            '<button type="button" class="mobile-essay-tab' + (activeTab === "improvement" ? ' active' : '') + '" data-mobile-essay-tab="improvement" data-mobile-essay-id="' + escapeHtml(game.appid) + '" role="tab" aria-selected="' + String(activeTab === "improvement") + '">💡 改進建議</button>' +
+          '</div>'
+        : '';
+      var footerSwitchHtml = hasImprovement
+        ? '<button type="button" class="mobile-switch-essay" data-mobile-essay-tab="' + (activeTab === "player" ? "improvement" : "player") + '" data-mobile-essay-id="' + escapeHtml(game.appid) + '">' + (activeTab === "player" ? '改進建議' : '玩家心得') + '</button>'
+        : '';
+      return '<section class="mobile-player-essay' + (activeTab === "improvement" ? ' is-improvement' : '') + '" data-mobile-essay="' + escapeHtml(game.appid) + '">' +
+        switcherHtml +
+        '<div class="mobile-essay-copy">' + essayHtml(bodyText, game.appid, screenshotUrls, title) + '</div>' +
+        '<footer class="mobile-essay-footer' + (hasImprovement ? ' has-switch' : '') + '">' + mobileEssayFooterActionsHtml(game) + footerSwitchHtml + '<button type="button" class="mobile-collapse-essay" data-mobile-essay-toggle="' + escapeHtml(game.appid) + '">收起</button></footer>' +
+      '</section>';
     }
 
     function mobilePriceHtml(game) {
@@ -4205,6 +4229,7 @@
     function applyLoadedDetail(game, detail) {
       game.core_points = Array.isArray(detail && detail.core_points) ? detail.core_points.map(String) : [];
       game.player_essay = String(detail && detail.player_essay || "");
+      game.improvement_essay = String(detail && detail.improvement_essay || "");
       game.screenshots = Array.isArray(detail && detail.screenshots) ? detail.screenshots.map(String) : [];
       game.detailStatus = "ready";
       game.detailError = "";
@@ -4244,6 +4269,7 @@
     function renderDetail(game) {
       if (!game || !gameAllowedBySettings(game)) {
         state.detailId = "";
+      detailEssayTab = "player";
         syncUrl(true);
         render();
         return;
@@ -4288,6 +4314,25 @@
       var sideProgress = river ? '<div class="detail-side-progress" aria-label="閱讀進度 ' + escapeHtml(progressParts) + '"><span class="progress-number">' + escapeHtml(String(currentPosition + 1)) + '</span><i class="progress-slash">/</i><span class="progress-number">' + escapeHtml(String(navigationIds.length)) + '</span></div>' : '';
       var sideNext = '<button type="button" class="detail-side-nav side-next"' + (next ? ' data-open-game="' + escapeHtml(next.appid) + '"' : ' disabled') + ' aria-label="下一款遊戲">下一款</button>';
       var sideFavoriteNext = '<button type="button" class="detail-side-favorite-next" data-favorite-next="' + escapeHtml(game.appid) + '"' + (next ? '' : ' disabled') + ' aria-label="收藏並下一款">收藏並下一款</button>';
+      var hasImprovement = Boolean(String(game.improvement_essay || "").trim());
+      var activeDetailTab = hasImprovement && detailEssayTab === "improvement" ? "improvement" : "player";
+      var detailEssayHeading = activeDetailTab === "improvement" ? "💡 遊戲改進建議" : "✍ 玩家心得";
+      var detailEssayBody = activeDetailTab === "improvement" ? game.improvement_essay : game.player_essay;
+      var detailEssayImages = activeDetailTab === "player" && !separatedLayout ? screenshotUrls : [];
+      var detailEssayPagerHtml = hasImprovement
+        ? '<div class="essay-pager" role="navigation" aria-label="切換玩家心得與遊戲改進建議">' +
+            '<button type="button" class="essay-pager-btn" data-detail-essay-page="player"' + (activeDetailTab === "player" ? ' disabled' : '') + ' aria-label="上一頁：玩家心得">◀ 玩家心得</button>' +
+            '<span class="essay-pager-indicator" aria-live="polite">' + (activeDetailTab === "improvement" ? '2 / 2' : '1 / 2') + '</span>' +
+            '<button type="button" class="essay-pager-btn" data-detail-essay-page="improvement"' + (activeDetailTab === "improvement" ? ' disabled' : '') + ' aria-label="下一頁：遊戲改進建議">改進建議 ▶</button>' +
+          '</div>'
+        : '';
+      var detailEssayBottomPagerHtml = hasImprovement
+        ? '<div class="essay-bottom-pager">' +
+            (activeDetailTab === "player"
+              ? '<button type="button" class="essay-bottom-flip" data-detail-essay-page="improvement" data-scroll-essay-top="1">下一頁：💡 閱讀遊戲改進建議 ▶</button>'
+              : '<button type="button" class="essay-bottom-flip" data-detail-essay-page="player" data-scroll-essay-top="1">◀ 上一頁：✍ 回到玩家心得</button>') +
+          '</div>'
+        : '';
       el.detail.innerHTML = '<div class="detail-side-stack detail-side-left">' + sideHome + sidePrevious + '</div><div class="detail-side-stack detail-side-right">' + sideProgress + sideNext + sideFavoriteNext + '</div>' +
         '<article class="detail-card">' + imageHtml(game.header_image, "detail-banner", title + " 封面", "eager") + '<div class="detail-content"><div class="detail-title-row"><div><h1>《' + escapeHtml(title) + '》</h1>' + subtitle + '</div><div class="detail-actions">' + steamAction + similarAction + '<a class="button db-link" href="https://steamdb.info/app/' + encodeURIComponent(game.appid) + '/" target="_blank" rel="noopener">前往 SteamDB</a><button type="button" class="button star' + (favorite ? ' active' : '') + '" id="detailFavorite" aria-label="' + (favorite ? '取消收藏' : '加入收藏') + '" aria-pressed="' + String(favorite) + '" title="' + (favorite ? '取消收藏' : '加入收藏') + '">' + (favorite ? '★' : '☆') + '</button></div></div>' +
         '<div class="about-box"><p>' + escapeHtml(game.summary || "暫無摘要。") + '</p></div>' +
@@ -4295,7 +4340,7 @@
         '<div class="meta-grid"><div class="meta-item"><span class="meta-label">開發商</span><div class="company-links">' + developers + '</div></div><div class="meta-item"><span class="meta-label">發行商</span><div class="company-links">' + publishers + '</div></div><div class="meta-item"><span class="meta-label">發行日期</span><span class="meta-value">' + escapeHtml(game.release_date || "未知") + '</span></div><div class="meta-item"><span class="meta-label">目前價格／原價</span><div class="meta-value price-detail">' + salePriceHtml(game) + historicalLowNoteHtml(game) + '</div></div><div class="meta-item"><span class="meta-label">Steam 評價</span><span class="meta-value">' + review + '</span></div><div class="meta-item"><span class="meta-label">語言支援</span><span class="meta-value">' + language + '</span></div></div>' +
         screenshotSection +
         (points ? '<section class="detail-section"><h2>三大核心要點</h2><div class="selling-box"><ul>' + points + '</ul></div></section>' : '') +
-        '<section class="detail-section"><div class="detail-section-head"><h2>✍ 玩家心得</h2></div><div class="player-essay">' + essayHtml(game.player_essay, game.appid, separatedLayout ? [] : screenshotUrls, title) + '</div></section></div></article>';
+        '<section class="detail-section" id="detailEssaySection"><div class="detail-section-head"><h2>' + detailEssayHeading + '</h2>' + detailEssayPagerHtml + '</div><div class="player-essay' + (activeDetailTab === "improvement" ? ' is-improvement' : '') + '">' + essayHtml(detailEssayBody, game.appid, detailEssayImages, title) + '</div>' + detailEssayBottomPagerHtml + '</section></div></article>';
       var home = document.getElementById("detailHome");
       if (home) home.addEventListener("click", closeDetail);
       var detailFavorite = document.getElementById("detailFavorite");
@@ -4518,7 +4563,10 @@
     function openDetail(id) {
       id = String(id);
       if (!gameMap[id] || !gameAllowedBySettings(gameMap[id])) return;
-      if (state.detailId !== id) pageSpoilersHidden = portalSettings.hideNegative;
+      if (state.detailId !== id) {
+        pageSpoilersHidden = portalSettings.hideNegative;
+        detailEssayTab = "player";
+      }
       if (!lastResults.length || !lastResults.some(function (game) { return game.appid === id; })) lastResults = getResults();
       var previousDetailId = state.detailId;
       var river = activeRiver();
@@ -4559,6 +4607,7 @@
         }
       }
       state.detailId = "";
+      detailEssayTab = "player";
       syncUrl(false);
       render();
       if (currentRiver && leavingId) centerRiverGame(leavingId); else window.scrollTo({ top: 0, behavior: "smooth" });
@@ -4582,6 +4631,7 @@
       } else {
         if (state.detailId) {
           state.detailId = "";
+      detailEssayTab = "player";
           syncUrl(true);
         }
         el.browse.hidden = false;
@@ -4831,6 +4881,7 @@
       }
       if (searchLike) pendingSearch = null;
       state.detailId = "";
+      detailEssayTab = "player";
       riverVisibleCount = loadBatchSize;
     }
 
@@ -4854,6 +4905,7 @@
       el.topicSearch.value = "";
       state.riverId = "explore";
       state.detailId = "";
+      detailEssayTab = "player";
       pendingSearch = null;
       pendingRiverSourceIds = null;
       riverVisibleCount = loadBatchSize;
@@ -5216,6 +5268,7 @@
       var current = activeRiver();
       if (state.detailId && current && !riverItemMatchesReadFilter(state.detailId)) {
         state.detailId = "";
+      detailEssayTab = "player";
         syncUrl(true);
       }
       render();
@@ -5313,6 +5366,7 @@
       if (!game) return;
       if (expandedMobileGameIds.has(id)) {
         expandedMobileGameIds.delete(id);
+        delete mobileEssayTabs[id];
         renderResultsPreservingMobileCard(id, true);
         return;
       }
@@ -5327,7 +5381,61 @@
       });
     }
 
+    function switchMobileEssayTab(id, tab) {
+      id = String(id || "");
+      var targetTab = tab === "improvement" ? "improvement" : "player";
+      var game = gameMap[id];
+      if (!game) return;
+      if (targetTab === "improvement" && !String(game.improvement_essay || "").trim()) return;
+      if ((mobileEssayTabs[id] || "player") === targetTab) return;
+      mobileEssayTabs[id] = targetTab;
+      renderResultsPreservingMobileCard(id);
+      var card = el.gameList.querySelector('[data-mobile-game-card="' + id + '"]');
+      var essayBox = card ? card.querySelector("[data-mobile-essay]") : null;
+      if (essayBox) {
+        var rect = essayBox.getBoundingClientRect();
+        if (rect.top < 12) {
+          lockMobileReadObserver(500);
+          setMobileScrollTop(Math.max(0, window.scrollY + rect.top - 12));
+        }
+      }
+    }
+
+    function switchDetailEssayPage(page, scrollToTop) {
+      var targetPage = page === "improvement" ? "improvement" : "player";
+      var game = state.detailId ? gameMap[state.detailId] : null;
+      if (!game) return;
+      if (targetPage === "improvement" && !String(game.improvement_essay || "").trim()) return;
+      if (detailEssayTab === targetPage) return;
+      detailEssayTab = targetPage;
+      rerenderDetailAtCurrentScroll();
+      if (scrollToTop) {
+        var section = document.getElementById("detailEssaySection");
+        if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
     function delegatedClick(event) {
+      var detailEssayPageBtn = event.target.closest("[data-detail-essay-page]");
+      if (detailEssayPageBtn && !detailEssayPageBtn.disabled) {
+        event.preventDefault();
+        event.stopPropagation();
+        switchDetailEssayPage(
+          detailEssayPageBtn.getAttribute("data-detail-essay-page"),
+          detailEssayPageBtn.getAttribute("data-scroll-essay-top") === "1"
+        );
+        return;
+      }
+      var mobileEssayTabBtn = event.target.closest("[data-mobile-essay-tab]");
+      if (mobileEssayTabBtn) {
+        event.preventDefault();
+        event.stopPropagation();
+        switchMobileEssayTab(
+          mobileEssayTabBtn.getAttribute("data-mobile-essay-id"),
+          mobileEssayTabBtn.getAttribute("data-mobile-essay-tab")
+        );
+        return;
+      }
       var mobileEssayToggle = event.target.closest("[data-mobile-essay-toggle]");
       if (mobileEssayToggle) {
         event.preventDefault();
